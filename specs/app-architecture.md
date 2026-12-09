@@ -72,7 +72,7 @@ A dark navy theme with yellow buttons. Decided in [ADR 2026-11-06-f](../specs-AD
 
 This applies whenever a connected strap drops, on any screen, whether or not a workout is running:
 
-1. Heart rate stops arriving. If a workout is running, its timer pauses (except in the cool-down) with no alarm ([workouts](workouts.md#no-heart-rate)); if the connection is lost for good, the workout ends.
+1. Heart rate stops arriving. If a workout is running, its timer pauses with no alarm ([workouts](workouts.md#no-heart-rate)); if the connection is lost for good, the workout ends.
 2. The app makes **one** automatic attempt to reconnect to the same device. No picker is needed while the page is still loaded.
 3. During the attempt, the app stays on the current screen and shows that it's reconnecting.
 4. The app sets no timeout of its own; the browser's standard Bluetooth connection timeout applies.

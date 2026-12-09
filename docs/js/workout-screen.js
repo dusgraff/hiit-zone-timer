@@ -190,9 +190,8 @@ export function setUpWorkoutScreens() {
       status === STATUS.WAITING ? 'Waiting for Zone ' + phase.zone
       : status === STATUS.PAUSED ? 'Paused — below target'
       : status === STATUS.NO_HR ? 'Paused — no heart rate'
-      : status === STATUS.BELOW ? 'Below target heart rate'
       : '';
     stateEl.className = 'workout-state' + (status === STATUS.COUNTING ? '' : ' ' + status);
-    timerEl.classList.toggle('stopped', status !== STATUS.COUNTING && status !== STATUS.BELOW);
+    timerEl.classList.toggle('stopped', status !== STATUS.COUNTING);
   }
 }

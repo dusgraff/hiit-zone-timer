@@ -2,28 +2,27 @@
 
 What a workout is, how its heart-rate-gated timers run, the pre-programmed workouts, the Select workout and Running workout screens, and the sounds and vibration. How the app is laid out and connects is in [app-architecture.md](app-architecture.md); the zones and profiles that targets come from are in [profiles.md](profiles.md).
 
-Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts and the warm-up's alarm rules updated by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md).
+Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts, the warm-up's alarm rules and the removal of the cool-down by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md).
 
 ## Phases
 
-A workout runs a warm-up, then a work/recovery cycle repeated a set number of times, then a cool-down. Each phase has a duration and a target zone.
+A workout runs a warm-up, then a work/recovery cycle repeated a set number of times. There's no separate cool-down: the last recovery serves as one. Each phase has a duration and a target zone.
 
 - **Targets are zones, not bpm.** A phase's target is its zone's minimum bpm on the active profile. One workout definition works on every profile; a harder profile makes the same workout harder.
 
 ## Timers
 
-A phase's timer counts down only while heart rate is at or above its target, except in the cool-down.
+A phase's timer counts down only while heart rate is at or above its target. This holds for every phase.
 
 - **Waiting to start.** When a phase begins, its timer doesn't run until heart rate reaches the target. From rest, the warm-up waits for heart rate to climb to its target; a work phase waits for heart rate to climb from the recovery level to the work target.
 - **Pausing.** If heart rate drops below the target, the timer stops and holds its remaining time. It resumes when heart rate is back at or above the target.
 - **Phase change.** When the timer reaches zero, the next phase starts right away. After a work phase, heart rate is well above the recovery target, so recovery usually counts from its first second.
-- **Cool-down runs on the clock.** Its timer always counts down, whatever the heart rate. Its Zone 1 target is only shown (see [Running workout screen](#running-workout-screen)).
-- **End.** After the last cool-down second, the workout is complete.
+- **End.** When the last recovery's timer runs out, the workout is complete.
 - **Longer than listed.** Time below target doesn't count, so a workout takes longer than its nominal length. Heart rate lags effort by about 20–60 s, so short work phases in particular run well past their nominal 30 s.
 
 ### No heart rate
 
-While there's no usable reading (during a reconnect attempt, or when the strap reports no skin contact), the timer pauses as if below target, except the cool-down's, which keeps running. The below-target alarm doesn't sound. If the connection is lost for good, the workout ends and the app goes to Monitor ([dropped connection](app-architecture.md#dropped-connection)).
+While there's no usable reading (during a reconnect attempt, or when the strap reports no skin contact), the timer pauses as if below target. The below-target alarm doesn't sound. If the connection is lost for good, the workout ends and the app goes to Monitor ([dropped connection](app-architecture.md#dropped-connection)).
 
 ### Leaving and returning
 
@@ -38,24 +37,23 @@ A workout is defined by two things: how many work/recovery cycles it has, and it
 
 | Phase | Duration | Target |
 |---|---|---|
-| Warm-up | 0:30 | Zone 1 |
+| Warm-up | 1:00 | Zone 1 |
 | Work | 0:30 | The workout's work zone |
 | Recovery | 1:00 | Zone 1 |
-| Cool-down | 1:00 | Zone 1 (shown only) |
 
 The list, in order:
 
 | Workout | Work/recovery cycles | Work zone | Nominal length |
 |---|---|---|---|
-| 3 cycles · Zone 4 | 3 | Zone 4 | 6:00 |
-| 5 cycles · Zone 4 | 5 | Zone 4 | 9:00 |
-| 8 cycles · Zone 4 | 8 | Zone 4 | 13:30 |
-| 13 cycles · Zone 4 | 13 | Zone 4 | 21:00 |
-| 21 cycles · Zone 4 | 21 | Zone 4 | 33:00 |
+| 3 cycles · Zone 4 | 3 | Zone 4 | 5:30 |
+| 5 cycles · Zone 4 | 5 | Zone 4 | 8:30 |
+| 8 cycles · Zone 4 | 8 | Zone 4 | 13:00 |
+| 13 cycles · Zone 4 | 13 | Zone 4 | 20:30 |
+| 21 cycles · Zone 4 | 21 | Zone 4 | 32:30 |
 
 - **Cycle counts** follow the Fibonacci sequence.
 - **Names** give the cycle count and the work zone, for example "3 cycles · Zone 4".
-- **Nominal length** is warm-up, cycles and cool-down with every timer counting from its first second. A cycle is 1:30. Real workouts run longer (see [Timers](#timers)).
+- **Nominal length** is the warm-up plus the cycles, with every timer counting from its first second. A cycle is 1:30. Real workouts run longer (see [Timers](#timers)).
 - **Harder workouts** are added as more entries with a Zone 5 work zone, for example "8 cycles · Zone 5". The other phases' targets stay the same.
 
 ## Select workout screen
@@ -70,7 +68,7 @@ Select workout needs a connection and a profile. Whenever it's opened (from the 
 
 From top to bottom:
 
-- **Progress bar** across the top, one segment per phase: light blue for warm-up and cool-down, red for work, yellow for recovery. Each segment's width is proportional to its phase's duration. A dot moves along the bar as counted time passes, so it stands still while the timer is paused.
+- **Progress bar** across the top, one segment per phase: light blue for warm-up, red for work, yellow for recovery. Each segment's width is proportional to its phase's duration. A dot moves along the bar as counted time passes, so it stands still while the timer is paused.
 - **Phase and cycle,** for example "Work 3 of 10".
 - **Phase timer,** large: the time left in the phase.
 - **Heart rate,** in three parts:
@@ -80,9 +78,7 @@ From top to bottom:
 - **Timer state,** shown when it applies:
   - "Waiting for Zone 4" (with the phase's target zone) before heart rate first reaches the target in a phase.
   - "Paused — below target" after it drops back out.
-  - "Paused — no heart rate" while there's no usable reading.
-  - "Below target heart rate" in the cool-down when heart rate is under Zone 1; the timer keeps running.
-- **End screen.** When the workout completes, the screen shows "Workout complete" with the total time (clock time, including time spent below target) and a button back to Select workout.
+  - "Paused — no heart rate" while there's no usable reading.- **End screen.** When the workout completes, the screen shows "Workout complete" with the total time (clock time, including time spent below target) and a button back to Select workout.
 
 The wake lock is held while a workout runs ([screen sleep](app-architecture.md#screen-sleep-and-foreground-use)).
 
@@ -103,7 +99,7 @@ Cues let the user follow the workout without watching the screen. Sounds are gen
 
 ### Below-target alarm
 
-The alarm applies to work and recovery phases only. The warm-up and cool-down never sound it ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md) for the warm-up), and it never sounds while there's no reading. The app keeps the last several seconds of heart rate readings, including those from just before the workout started, so it can tell whether heart rate is climbing.
+The alarm applies to work and recovery phases only. The warm-up never sounds it ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md)), and it never sounds while there's no reading. The app keeps the last several seconds of heart rate readings, including those from just before the workout started, so it can tell whether heart rate is climbing.
 
 - **Before reaching the target in a phase** ("Waiting for …"): no alarm in the phase's first 5 s. After that, no alarm while heart rate is climbing toward the target; the alarm sounds only when it stalls or falls.
 - **After reaching the target, then dropping below it** ("Paused — below target"): the alarm sounds immediately, whether or not heart rate is climbing. Recovery usually starts above its target, so this rule applies there from the first second.

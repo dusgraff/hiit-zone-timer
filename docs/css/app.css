@@ -155,7 +155,7 @@ button:disabled { opacity: 0.4; }
 }
 
 .segment { flex-basis: 0; }
-.segment.warmup, .segment.cooldown { background: #6cc6ec; }
+.segment.warmup { background: #6cc6ec; }
 .segment.work { background: #d33; }
 .segment.recovery { background: #f5c518; }
 
@@ -174,7 +174,7 @@ button:disabled { opacity: 0.4; }
 #workout-name { margin: 0; }
 
 .phase { font-size: 1.8rem; font-weight: bold; margin: 0.5rem 0 0; }
-.phase.warmup, .phase.cooldown { color: #6cc6ec; }
+.phase.warmup { color: #6cc6ec; }
 .phase.work { color: #f55; }
 .phase.recovery { color: #f5c518; }
 
@@ -191,8 +191,6 @@ button:disabled { opacity: 0.4; }
 .workout-state { font-size: 1.3rem; font-weight: bold; min-height: 1.6em; margin: 0.75rem 0; }
 .workout-state.waiting, .workout-state.no-hr { color: #f5c518; }
 .workout-state.paused { color: #f55; }
-.workout-state.below { color: #6cc6ec; }
-
 /* Heart rate bar: fixed scale, fill to current bpm, green diamond at the target */
 
 .hr-bar {

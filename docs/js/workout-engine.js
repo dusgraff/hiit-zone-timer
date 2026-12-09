@@ -16,10 +16,9 @@ const HISTORY_MS = CLIMB_WINDOW_MS + SMOOTH_MS + 1000;
 // Statuses for the screen.
 export const STATUS = {
   COUNTING: 'counting',
-  WAITING: 'waiting', // gated phase, target not yet reached in this phase
-  PAUSED: 'paused', // gated phase, reached the target then dropped below
-  NO_HR: 'no-hr', // gated phase, no usable reading
-  BELOW: 'below', // cool-down, below its shown target (timer keeps running)
+  WAITING: 'waiting', // target not yet reached in this phase
+  PAUSED: 'paused', // reached the target then dropped below
+  NO_HR: 'no-hr', // no usable reading
   COMPLETE: 'complete',
 };
 
@@ -89,10 +88,10 @@ export class WorkoutRun {
     const phase = this.phase;
 
     const atTarget = bpm !== null && bpm >= phase.targetBpm;
-    if (phase.gated && atTarget) this.reached = true;
-    const counting = !phase.gated || atTarget;
-
-    if (counting) this.remainingMs -= dt;
+    if (atTarget) {
+      this.reached = true;
+      this.remainingMs -= dt;
+    }
     if (this.remainingMs <= 0) {
       if (this.index + 1 < this.phases.length) {
         this.startPhase(this.index + 1, now);
@@ -105,8 +104,8 @@ export class WorkoutRun {
       return events;
     }
 
-    // Below-target alarm: work and recovery only (never in the warm-up or
-    // cool-down), and never without a reading.
+    // Below-target alarm: work and recovery only (never in the warm-up), and
+    // never without a reading.
     const alarmPhase = phase.kind === PHASE.WORK || phase.kind === PHASE.RECOVERY;
     let alarm = false;
     if (alarmPhase && bpm !== null && !atTarget) {
@@ -123,9 +122,8 @@ export class WorkoutRun {
 
   get status() {
     if (this.done) return STATUS.COMPLETE;
-    const { gated, targetBpm } = this.phase;
+    const { targetBpm } = this.phase;
     const bpm = this.lastBpm;
-    if (!gated) return bpm !== null && bpm < targetBpm ? STATUS.BELOW : STATUS.COUNTING;
     if (bpm === null) return STATUS.NO_HR;
     if (bpm >= targetBpm) return STATUS.COUNTING;
     return this.reached ? STATUS.PAUSED : STATUS.WAITING;

@@ -109,7 +109,7 @@ The first workout comes from the user's air-bike plan: a 2:00 warm-up, then 30 s
 - [2026-11-06-c](2026-11-06-c-app-architecture-and-hosting.md) — item 10, version format only: a major number and two digits (`1.00`) instead of `0.` and four digits (item 8).
 
 ### Superseded by
-- [2026-12-09-a](../12/2026-12-09-a-workout-tuning.md) — item 4, the pre-programmed workouts (Demo, modes, lengths, names, phase durations), and item 7's warm-up alarm rules only, as of 2026-12-09.
+- [2026-12-09-a](../12/2026-12-09-a-workout-tuning.md) — item 4, the pre-programmed workouts (Demo, modes, lengths, names, phase durations); the cool-down (items 1, 2 and 6: cool-down phase, clock-run timer, shown-only target, "Below target heart rate" state, its progress bar color); and item 7's warm-up alarm rules only, as of 2026-12-09.
 
 ## Loose ends
 
