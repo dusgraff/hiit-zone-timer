@@ -39,5 +39,5 @@ Three fixed profiles, with no age or other personal input. Each applies the zone
 - **A profile is a difficulty setting, not a measurement.** Each step up raises every target by about 10 bpm, so the same zone asks more effort.
 - **Start at Sedentary** and move up when its hard zones feel easy; move down at any time.
 - **Fit check by feel:** if a profile's Zone 4 feels hard (a few words at a time), it's the right profile.
-- **No profile at startup.** Nothing is stored, and nothing is preselected; the user chooses a profile each session.
+- **No profile at startup.** The profile isn't stored, and nothing is preselected; the user chooses a profile each session.
 - **No health warnings.** The app shows no medical cautions or disclaimers.

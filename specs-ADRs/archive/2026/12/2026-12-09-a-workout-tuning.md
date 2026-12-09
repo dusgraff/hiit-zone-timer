@@ -1,6 +1,6 @@
 # 2026-12-09-a. Workout tuning
 
-Status: implementing
+Status: implemented
 
 ## Context
 

@@ -3,18 +3,22 @@
 // screen only while a workout is running or just finished. Leaving the running
 // workout for any other screen ends it. The wake lock is held while it runs.
 
-import { heartRate, STATE } from './bluetooth.js?v=1.04';
-import { goTo, setGuard } from './router.js?v=1.04';
-import { currentProfile } from './session.js?v=1.04';
-import { WORKOUTS } from './workouts.js?v=1.04';
-import { WorkoutRun, STATUS } from './workout-engine.js?v=1.04';
-import { zoneFor, zoneLabel } from './profiles.js?v=1.04';
-import { playPhaseChange, playAlarm, playComplete } from './sounds.js?v=1.04';
+import { heartRate, STATE } from './bluetooth.js?v=1.05';
+import { goTo, setGuard } from './router.js?v=1.05';
+import { currentProfile } from './session.js?v=1.05';
+import { WORKOUTS, KIND } from './workouts.js?v=1.05';
+import { WorkoutRun, STATUS } from './workout-engine.js?v=1.05';
+import { zoneFor, zoneLabel } from './profiles.js?v=1.05';
+import { playPhaseChange, playAlarm, playComplete } from './sounds.js?v=1.05';
+import { recoveryScore } from './recovery.js?v=1.05';
+import { addToHistory } from './history.js?v=1.05';
+import { historyChart } from './history-chart.js?v=1.05';
 
 const TICK_MS = 100;
 const READING_STALE_MS = 3000; // no reading for this long counts as no heart rate
 
 let run = null; // the WorkoutRun, while running or showing its end screen
+let runStartDate = null; // wall-clock start, for the recording's file name
 let timer = null;
 let wakeLock = null;
 let lastReading = null; // { bpm, contact, t }
@@ -47,6 +51,15 @@ function releaseWakeLock() {
   wakeLock = null;
 }
 
+// Suggested file name: hiit-YYYY-MM-DD-HHMM-<workout>.csv, local start time,
+// workout name in lowercase with spaces and '·' turned into hyphens.
+function recordingFileName(date, workoutName) {
+  const two = (n) => String(n).padStart(2, '0');
+  const stamp = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}-${two(date.getHours())}${two(date.getMinutes())}`;
+  const slug = workoutName.toLowerCase().replace(/[\s·]+/g, '-');
+  return `hiit-${stamp}-${slug}.csv`;
+}
+
 export function setUpWorkoutScreens() {
   const el = (id) => document.getElementById(id);
   const list = el('workout-list');
@@ -66,6 +79,10 @@ export function setUpWorkoutScreens() {
   const stateEl = el('workout-state');
   const totalEl = el('workout-total');
   const doneButton = el('workout-done-button');
+  const scoreEl = el('workout-score');
+  const scoreHintEl = el('workout-score-hint');
+  const chartEl = el('workout-history');
+  const downloadButton = el('workout-download-button');
 
   // Select workout: needs a connection, then a profile.
   setGuard('select-workout', () => {
@@ -84,6 +101,7 @@ export function setUpWorkoutScreens() {
     list.appendChild(button);
   }
   doneButton.addEventListener('click', () => goTo('select-workout'));
+  downloadButton.addEventListener('click', downloadRecording);
 
   heartRate.addEventListener('reading', ({ detail: { bpm, contact } }) => {
     const t = performance.now();
@@ -113,6 +131,7 @@ export function setUpWorkoutScreens() {
     stop();
     const now = performance.now();
     run = new WorkoutRun(workout, profile, now);
+    runStartDate = new Date();
     // Seed the climbing history with readings from just before the start.
     for (const r of recentReadings) run.addReading(r.bpm, r.t);
     buildProgressBar();
@@ -149,9 +168,60 @@ export function setUpWorkoutScreens() {
     releaseWakeLock();
     playComplete();
     totalEl.textContent = formatTime(run.elapsedMs(now));
+    showScore();
     runningView.hidden = true;
     completeView.hidden = false;
     doneButton.hidden = false;
+  }
+
+  // Recovery score, history and chart (specs/workouts.md#recovery-score).
+  // Steady rides are skipped: no score, no chart, no history entry.
+  function showScore() {
+    chartEl.replaceChildren();
+    const steady = run.workout.kind === KIND.STEADY;
+    scoreEl.hidden = steady;
+    scoreHintEl.hidden = steady;
+    if (steady) return;
+    const score = recoveryScore(run.recording);
+    if (!score) {
+      scoreEl.textContent = 'Recovery score: not enough data';
+      scoreHintEl.textContent = '';
+      return;
+    }
+    scoreEl.textContent = `Recovery score (T30): ${score.t30} s`;
+    scoreHintEl.textContent = `Lower is better. Based on ${score.peaks} peak${score.peaks === 1 ? '' : 's'}.`;
+    const name = run.workout.name;
+    const entries = addToHistory({
+      date: runStartDate.toISOString(),
+      workout: name,
+      profile: currentProfile()?.name ?? '',
+      t30: score.t30,
+      peaks: score.peaks,
+    }).filter((e) => e.workout === name);
+    if (entries.length < 2) {
+      const p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = 'History starts today.';
+      chartEl.append(p);
+    } else {
+      chartEl.append(historyChart(entries));
+    }
+  }
+
+  // The recording as CSV (seconds since start, bpm), saved as a download.
+  function downloadRecording() {
+    if (!run) return;
+    const lines = ['seconds,bpm'];
+    for (const r of run.recording) lines.push(((r.t - run.startTime) / 1000).toFixed(1) + ',' + r.bpm);
+    const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = recordingFileName(runStartDate, run.workout.name);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   function buildProgressBar() {
@@ -179,19 +249,21 @@ export function setUpWorkoutScreens() {
     zoneEl.textContent = bpm === null || !profile ? '' : zoneLabel(zoneFor(profile, bpm));
     targetBpmEl.textContent = phase.targetBpm;
     targetEl.textContent = 'Target: ' + zoneLabel(phase.zone);
-    // Heart rate bar: fixed scale (work target + 20%); the diamond marks this phase's target.
+    // Heart rate bar: fixed scale (work or Ride target + 20%); the diamond marks
+    // this phase's target. Green at or above target; red below, and in a Ride above its zone.
+    const status = run.status;
     const scale = run.hrScaleBpm;
     hrMarker.style.left = Math.min(1, phase.targetBpm / scale) * 100 + '%';
     hrFill.style.width = (bpm === null ? 0 : Math.min(1, bpm / scale)) * 100 + '%';
-    hrFill.classList.toggle('above', bpm !== null && bpm >= phase.targetBpm);
+    hrFill.classList.toggle('above', status === STATUS.COUNTING);
 
-    const status = run.status;
     stateEl.textContent =
       status === STATUS.WAITING ? 'Waiting for Zone ' + phase.zone
       : status === STATUS.PAUSED ? 'Paused — below target'
       : status === STATUS.NO_HR ? 'Paused — no heart rate'
+      : status === STATUS.ABOVE ? 'Above Zone ' + phase.zone + ' — ease off'
       : '';
     stateEl.className = 'workout-state' + (status === STATUS.COUNTING ? '' : ' ' + status);
-    timerEl.classList.toggle('stopped', status !== STATUS.COUNTING);
+    timerEl.classList.toggle('stopped', status !== STATUS.COUNTING && status !== STATUS.ABOVE);
   }
 }

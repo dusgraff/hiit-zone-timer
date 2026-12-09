@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HIIT Zone Timer</title>
-  <link rel="stylesheet" href="css/app.css?v=1.04">
-  <script type="module" src="js/main.js?v=1.04"></script>
+  <link rel="stylesheet" href="css/app.css?v=1.05">
+  <script type="module" src="js/main.js?v=1.05"></script>
 </head>
 <body>
   <header class="titlebar">
@@ -90,6 +90,10 @@
         <h1>Workout complete</h1>
         <p class="muted">Total time</p>
         <p id="workout-total" class="workout-timer"></p>
+        <p id="workout-score" class="workout-score"></p>
+        <p id="workout-score-hint" class="muted"></p>
+        <div id="workout-history" class="workout-history"></div>
+        <button id="workout-download-button" class="secondary">Download recording</button>
       </div>
       <div class="screen-footer">
         <button id="workout-done-button" class="primary" hidden>Select workout</button>

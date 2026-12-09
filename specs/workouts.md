@@ -1,12 +1,15 @@
 # Workouts
 
-What a workout is, how its heart-rate-gated timers run, the pre-programmed workouts, the Select workout and Running workout screens, and the sounds and vibration. How the app is laid out and connects is in [app-architecture.md](app-architecture.md); the zones and profiles that targets come from are in [profiles.md](profiles.md).
+What a workout is, how its heart-rate-gated timers run, the pre-programmed workouts, the Select workout and Running workout screens, the sounds and vibration, and the recovery score. How the app is laid out and connects is in [app-architecture.md](app-architecture.md); the zones and profiles that targets come from are in [profiles.md](profiles.md).
 
-Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts, the warm-up's alarm rules and the removal of the cool-down by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md).
+Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts, the warm-up's alarm rules and the removal of the cool-down by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md), the recovery score, its history and the recording download by [ADR 2026-12-09-c](../specs-ADRs/archive/2026/12/2026-12-09-c-recovery-score.md), and the easy ride by [ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md).
 
 ## Phases
 
-A workout runs a warm-up, then a work/recovery cycle repeated a set number of times. There's no separate cool-down: the last recovery serves as one. Each phase has a duration and a target zone.
+A workout is one of two kinds. Each phase has a duration and a target zone.
+
+- **Intervals:** a warm-up, then a work/recovery cycle repeated a set number of times. There's no separate cool-down: the last recovery serves as one.
+- **Steady ride:** a single **Ride** phase, with no warm-up, cycles or cool-down. Getting up to the target from rest is the warm-up ([ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md)).
 
 - **Targets are zones, not bpm.** A phase's target is its zone's minimum bpm on the active profile. One workout definition works on every profile; a harder profile makes the same workout harder.
 
@@ -17,7 +20,8 @@ A phase's timer counts down only while heart rate is at or above its target. Thi
 - **Waiting to start.** When a phase begins, its timer doesn't run until heart rate reaches the target. From rest, the warm-up waits for heart rate to climb to its target; a work phase waits for heart rate to climb from the recovery level to the work target.
 - **Pausing.** If heart rate drops below the target, the timer stops and holds its remaining time. It resumes when heart rate is back at or above the target.
 - **Phase change.** When the timer reaches zero, the next phase starts right away. After a work phase, heart rate is well above the recovery target, so recovery usually counts from its first second.
-- **End.** When the last recovery's timer runs out, the workout is complete.
+- **End.** When the last phase's timer runs out (the last recovery, or the Ride), the workout is complete.
+- **Above the target.** Heart rate above the target always counts. In a Ride, being above the target zone also sounds the alarm, but the timer keeps counting ([below-target alarm](#below-target-alarm)).
 - **Longer than listed.** Time below target doesn't count, so a workout takes longer than its nominal length. Heart rate lags effort by about 20–60 s, so short work phases in particular run well past their nominal 30 s.
 
 ### No heart rate
@@ -31,9 +35,11 @@ While there's no usable reading (during a reconnect attempt, or when the strap r
 
 ## Pre-programmed workouts
 
-Five workouts, defined in `docs/js/workouts.js` ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md)). Changing them means editing that file and pushing.
+Six workouts, defined in `docs/js/workouts.js`, listed with the steady ride first: five interval workouts ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md)) and one steady ride ([ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md)). Changing them means editing that file and pushing.
 
-A workout is defined by two things: how many work/recovery cycles it has, and its work target zone. Everything else is the same in every workout:
+### Interval workouts
+
+An interval workout is defined by two things: how many work/recovery cycles it has, and its work target zone. Everything else is the same in every interval workout:
 
 | Phase | Duration | Target |
 |---|---|---|
@@ -41,7 +47,7 @@ A workout is defined by two things: how many work/recovery cycles it has, and it
 | Work | 0:30 | The workout's work zone |
 | Recovery | 1:00 | Zone 1 |
 
-The list, in order:
+The interval workouts, in order (after the steady ride):
 
 | Workout | Work/recovery cycles | Work zone | Nominal length |
 |---|---|---|---|
@@ -56,6 +62,17 @@ The list, in order:
 - **Nominal length** is the warm-up plus the cycles, with every timer counting from its first second. A cycle is 1:30. Real workouts run longer (see [Timers](#timers)).
 - **Harder workouts** are added as more entries with a Zone 5 work zone, for example "8 cycles · Zone 5". The other phases' targets stay the same.
 
+### Steady rides
+
+A steady ride is defined by its Ride phase's duration and target zone. Steady rides are listed first, at the top of the list.
+
+| Workout | Ride phase | Target | Nominal length |
+|---|---|---|---|
+| 30 min · Zone 2 | 30:00 | Zone 2 | 30:00 |
+
+- **For easy days:** time in Zone 2 between HIIT days.
+- **More steady rides** (for example "45 min · Zone 2") are one more entry each.
+
 ## Select workout screen
 
 Select workout needs a connection and a profile. Whenever it's opened (from the menu, the Select workout button or the back button):
@@ -68,17 +85,23 @@ Select workout needs a connection and a profile. Whenever it's opened (from the 
 
 From top to bottom:
 
-- **Progress bar** across the top, one segment per phase: light blue for warm-up, red for work, yellow for recovery. Each segment's width is proportional to its phase's duration. A dot moves along the bar as counted time passes, so it stands still while the timer is paused.
-- **Phase and cycle,** for example "Work 3 of 10".
+- **Progress bar** across the top, one segment per phase: light blue for warm-up and Ride, red for work, yellow for recovery. Each segment's width is proportional to its phase's duration. A dot moves along the bar as counted time passes, so it stands still while the timer is paused.
+- **Phase and cycle,** for example "Work 3 of 10". A Ride shows just "Ride".
 - **Phase timer,** large: the time left in the phase.
 - **Heart rate,** in three parts:
   - **Current:** live bpm and the zone it's in, for example "128 bpm" and "Zone 3 — Moderate".
-  - **Heart rate bar,** on a fixed scale for the whole workout: the full bar is the work phase's target bpm plus 20% (for example 132 → 158). A green diamond marks the current phase's target and moves when the phase changes. The fill runs from the left edge to the current heart rate, capped at the full bar: red below the diamond, green at or above it.
+  - **Heart rate bar,** on a fixed scale for the whole workout: the full bar is the work phase's target bpm plus 20% (for example 132 → 158); a steady ride uses its Ride target the same way. A green diamond marks the current phase's target and moves when the phase changes. The fill runs from the left edge to the current heart rate, capped at the full bar: red below the diamond, green at or above it. In a Ride the fill is also red above the target zone, so it agrees with the alarm.
   - **Target:** the phase's target in the same format, for example "132 bpm" and "Zone 4 — Hard".
 - **Timer state,** shown when it applies:
   - "Waiting for Zone 4" (with the phase's target zone) before heart rate first reaches the target in a phase.
   - "Paused — below target" after it drops back out.
-  - "Paused — no heart rate" while there's no usable reading.- **End screen.** When the workout completes, the screen shows "Workout complete" with the total time (clock time, including time spent below target) and a button back to Select workout.
+  - "Paused — no heart rate" while there's no usable reading.
+  - "Above Zone 2 — ease off" (with the Ride's target zone) in a Ride, while heart rate is above the target zone after first reaching it. The timer keeps counting.
+- **End screen.** When the workout completes, the screen shows, from top to bottom:
+  - "Workout complete" with the total time (clock time, including time spent below target).
+  - The [recovery score](#recovery-score) and the history chart (not for a steady ride).
+  - A **Download recording** button (secondary style).
+  - A button back to Select workout.
 
 The wake lock is held while a workout runs ([screen sleep](app-architecture.md#screen-sleep-and-foreground-use)).
 
@@ -99,7 +122,7 @@ Cues let the user follow the workout without watching the screen. Sounds are gen
 
 ### Below-target alarm
 
-The alarm applies to work and recovery phases only. The warm-up never sounds it ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md)), and it never sounds while there's no reading. The app keeps the last several seconds of heart rate readings, including those from just before the workout started, so it can tell whether heart rate is climbing.
+The alarm applies to work, recovery and Ride phases. The warm-up never sounds it ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md)), and it never sounds while there's no reading. The app keeps the last several seconds of heart rate readings, including those from just before the workout started, so it can tell whether heart rate is climbing.
 
 - **Before reaching the target in a phase** ("Waiting for …"): no alarm in the phase's first 5 s. After that, no alarm while heart rate is climbing toward the target; the alarm sounds only when it stalls or falls.
 - **After reaching the target, then dropping below it** ("Paused — below target"): the alarm sounds immediately, whether or not heart rate is climbing. Recovery usually starts above its target, so this rule applies there from the first second.
@@ -107,6 +130,66 @@ The alarm applies to work and recovery phases only. The warm-up never sounds it 
 - **Climbing** means the smoothed heart rate rose by at least 2 bpm over the last 5 s, so normal 1–2 bpm jitter doesn't count.
 
 The 5 s grace, 1 s repeat and 2 bpm / 5 s climbing threshold are starting values, to be tuned on the bike.
+
+#### In a Ride
+
+A Ride keeps heart rate inside its target zone, so the alarm guards both edges, with a simpler rule ([ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md)):
+
+- **Before first reaching the target** ("Waiting for …"): no alarm at all, however long it takes, climbing or not.
+- **After that, below the target zone** ("Paused — below target"): the alarm sounds immediately and repeats every 1 s. The timer pauses.
+- **After that, above the target zone** ("Above Zone 2 — ease off"): the same alarm, immediately, repeating every 1 s. The timer keeps counting.
+- **Boundary jitter** at a zone edge may make the alarm chirp on and off. Accepted for now; to be tuned on the bike if it's annoying.
+
+## Recovery score
+
+A fitness measure of how fast heart rate comes down after hard effort, shown on the end screen ([ADR 2026-12-09-c](../specs-ADRs/archive/2026/12/2026-12-09-c-recovery-score.md)). It's worked out from the whole recording, with no knowledge of the phases, so it doesn't depend on when the user pushed or eased off.
+
+### Recording
+
+- **Every heart rate reading during a workout is kept** in memory with its arrival time, from the start of the workout until it completes. Gaps (no reading) are simply missing.
+- **Discarded with the workout.** Leaving the end screen, or leaving the workout mid-way, throws it away.
+
+### Finding peaks
+
+When the workout completes:
+
+1. **Smooth** the readings with a centered 5 s moving average (used only to find peaks).
+2. **A peak** is a local maximum of the smoothed heart rate followed by a drop of at least 8 bpm before heart rate rises above it again.
+3. **Peaks closer than 30 s:** only the higher one is kept, so small bumps on the way down don't count as separate peaks.
+4. **A peak is used only if** the 30 s after it are fully recorded, with no gap longer than 3 s.
+
+### T30 and the session score
+
+- **T30 per peak** (Imai et al., 1994): take the raw readings from the peak to 30 s later, fit a least-squares straight line to ln(heart rate) against time in seconds; T30 = −1 ÷ slope, in seconds. Lower is faster recovery. A peak whose slope isn't negative is discarded.
+- **Session score:** the median T30 of the usable peaks, rounded to whole seconds.
+- **Shown as** "Recovery score (T30): 212 s" with "Lower is better. Based on 3 peaks." With no usable peaks: "Recovery score: not enough data."
+- **Steady rides are skipped:** no score, no chart, no history entry ([ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md)). Their recording can still be downloaded.
+- **Not workout-proof.** A harder effort before a peak tends to give a faster early drop, so scores compare best between the same workout.
+
+The 5 s smoothing, 8 bpm peak drop, 30 s peak spacing and 3 s maximum gap are starting values, to be checked against real recordings (including whether the warm-up produces peaks). The 30 s window is T30's definition.
+
+### Score history
+
+- **Stored in `localStorage`** under one key, `hiit-zone-timer.history` ([data and storage](app-architecture.md#data-and-storage)): `{ "format": 1, "entries": [...] }`. Each entry is one completed workout with a score: date and time (ISO), workout name, profile name, T30 in whole seconds, and the number of peaks used.
+- **Added** when an interval workout completes, before the end screen shows. "Not enough data" adds nothing.
+- **At most 500 entries;** the oldest is dropped when full.
+
+### History chart
+
+On the end screen, below the score:
+
+- **A line chart of T30 for the same workout** (same name), including the session just finished, highlighted.
+- **Points in date order,** evenly spaced, with the first and last dates under the axis. The y-axis is T30 in seconds, labelled "lower is better".
+- **Inline SVG** in the app's colors, no chart library.
+- **Only one entry** for that workout: no chart, just "History starts today."
+
+### Download recording
+
+The end screen's **Download recording** button saves the recording as a CSV file:
+
+- **Contents:** a header line, then one line per reading: `seconds,bpm`, where seconds is the time since the workout started, to 0.1 s. Gaps are missing lines.
+- **Suggested file name:** `hiit-YYYY-MM-DD-HHMM-<workout>.csv`, from the workout's local start time and its name in lowercase with spaces and `·` turned into hyphens, for example `hiit-2026-12-09-1432-3-cycles-zone-4.csv`. Set with the link's `download` attribute.
+- **A file download, not browser storage.** It's available until the end screen is left.
 
 ## Not included for now
 

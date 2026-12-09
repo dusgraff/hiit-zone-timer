@@ -3,7 +3,7 @@
 // The screen calls tick() every ~100 ms with the current time and bpm (null
 // when there's no usable reading) and acts on the events it returns.
 
-import { buildPhases, PHASE } from './workouts.js?v=1.04';
+import { buildPhases, PHASE } from './workouts.js?v=1.05';
 
 // Starting values, to be tuned on the bike.
 export const ALARM_GRACE_MS = 5000; // quiet at the start of a phase, until target is first reached
@@ -18,6 +18,7 @@ export const STATUS = {
   COUNTING: 'counting',
   WAITING: 'waiting', // target not yet reached in this phase
   PAUSED: 'paused', // reached the target then dropped below
+  ABOVE: 'above', // Ride only: above the target zone (timer still counting)
   NO_HR: 'no-hr', // no usable reading
   COMPLETE: 'complete',
 };
@@ -28,14 +29,18 @@ export class WorkoutRun {
     this.phases = buildPhases(workout).map((p) => ({
       ...p,
       targetBpm: profile.zoneMins[p.zone - 1],
+      // Ride only: the first bpm above the target zone (null for Zone 5, which has no top).
+      ceilingBpm: p.kind === PHASE.RIDE ? profile.zoneMins[p.zone] ?? null : null,
     }));
-    // Heart rate bar scale: the work phase's target plus 20%, fixed for the workout.
-    const work = this.phases.find((p) => p.kind === PHASE.WORK);
-    this.hrScaleBpm = Math.round(work.targetBpm * 1.2);
+    // Heart rate bar scale: the work phase's target plus 20%, fixed for the
+    // workout; a steady ride uses its Ride target.
+    const scalePhase = this.phases.find((p) => p.kind === PHASE.WORK) ?? this.phases[0];
+    this.hrScaleBpm = Math.round(scalePhase.targetBpm * 1.2);
     this.totalMs = this.phases.reduce((sum, p) => sum + p.duration * 1000, 0);
     this.startTime = now;
     this.endTime = null;
-    this.history = []; // { t, bpm }
+    this.history = []; // { t, bpm }, the last few seconds, for climbing detection
+    this.recording = []; // { t, bpm }, every reading from start to completion (recovery score)
     this.lastTick = now;
     this.lastBpm = null;
     this.startPhase(0, now);
@@ -58,6 +63,7 @@ export class WorkoutRun {
   }
 
   addReading(bpm, t) {
+    if (t >= this.startTime && !this.done) this.recording.push({ t, bpm });
     this.history.push({ t, bpm });
     while (this.history.length && this.history[0].t < t - HISTORY_MS) this.history.shift();
   }
@@ -67,6 +73,11 @@ export class WorkoutRun {
     const window = this.history.filter((r) => r.t > end - SMOOTH_MS && r.t <= end);
     if (!window.length) return null;
     return window.reduce((sum, r) => sum + r.bpm, 0) / window.length;
+  }
+
+  // Ride only: above the target zone.
+  aboveZone(phase, bpm) {
+    return phase.ceilingBpm !== null && bpm !== null && bpm >= phase.ceilingBpm;
   }
 
   // Is heart rate climbing? Without enough history, give the benefit of the doubt.
@@ -104,12 +115,16 @@ export class WorkoutRun {
       return events;
     }
 
-    // Below-target alarm: work and recovery only (never in the warm-up), and
+    // Below-target alarm: work, recovery and Ride (never in the warm-up), and
     // never without a reading.
-    const alarmPhase = phase.kind === PHASE.WORK || phase.kind === PHASE.RECOVERY;
     let alarm = false;
-    if (alarmPhase && bpm !== null && !atTarget) {
-      alarm = this.reached || (now - this.phaseStart >= ALARM_GRACE_MS && !this.climbing(now));
+    if (bpm !== null) {
+      if (phase.kind === PHASE.RIDE) {
+        // Ride: silent until the target is first reached; after that, both edges.
+        alarm = this.reached && (!atTarget || this.aboveZone(phase, bpm));
+      } else if ((phase.kind === PHASE.WORK || phase.kind === PHASE.RECOVERY) && !atTarget) {
+        alarm = this.reached || (now - this.phaseStart >= ALARM_GRACE_MS && !this.climbing(now));
+      }
     }
     if (!alarm) {
       this.lastAlarm = null;
@@ -125,6 +140,7 @@ export class WorkoutRun {
     const { targetBpm } = this.phase;
     const bpm = this.lastBpm;
     if (bpm === null) return STATUS.NO_HR;
+    if (this.aboveZone(this.phase, bpm)) return STATUS.ABOVE;
     if (bpm >= targetBpm) return STATUS.COUNTING;
     return this.reached ? STATUS.PAUSED : STATUS.WAITING;
   }

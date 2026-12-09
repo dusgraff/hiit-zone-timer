@@ -98,6 +98,7 @@ During a workout the phone sits untouched for long stretches. If the screen turn
 - [2026-11-06-e](2026-11-06-e-running-a-workout.md) — "Screens while disconnected," Select workout part only (Select workout now redirects to Monitor without a connection, or to Select profile without a profile, instead of opening), as of 2026-11-06.
 - [2026-11-06-e](2026-11-06-e-running-a-workout.md) — item 10, version format only (a major number and two digits, `1.00`, instead of `0.` and four digits), as of 2026-11-06.
 - [2026-12-09-b](../12/2026-12-09-b-cache-busting.md) — item 10, "kept in one JS module" and when to bump only (the version is also written into every app file URL, for cache busting; a bump is triggered by the last commit instead of by pushes), as of 2026-12-09.
+- [2026-12-09-c](../12/2026-12-09-c-recovery-score.md) — item 8, "No browser storage" only, partially (the recovery score history is kept in `localStorage`; everything else stays in memory only), as of 2026-12-09.
 
 ## Loose ends
 

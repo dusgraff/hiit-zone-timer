@@ -1,6 +1,6 @@
 # 2026-12-09-b. Cache busting: versioned file URLs and a startup version check
 
-Status: implementing
+Status: implemented
 
 ## Context
 

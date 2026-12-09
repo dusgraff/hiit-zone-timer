@@ -1,5 +1,5 @@
-// In-memory session state: the selected profile. Nothing is stored in the
-// browser, so every page load starts with no profile (specs/profiles.md).
+// In-memory session state: the selected profile. The profile isn't stored in
+// the browser, so every page load starts with no profile (specs/profiles.md).
 //
 // Dispatches 'profilechange' (detail: { profile }) on `session`.
 
