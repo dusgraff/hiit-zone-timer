@@ -2,7 +2,7 @@
 
 What a workout is, how its heart-rate-gated timers run, the pre-programmed workouts, the Select workout and Running workout screens, and the sounds and vibration. How the app is laid out and connects is in [app-architecture.md](app-architecture.md); the zones and profiles that targets come from are in [profiles.md](profiles.md).
 
-Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md).
+Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts and the warm-up's alarm rules updated by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md).
 
 ## Phases
 
@@ -19,7 +19,7 @@ A phase's timer counts down only while heart rate is at or above its target, exc
 - **Phase change.** When the timer reaches zero, the next phase starts right away. After a work phase, heart rate is well above the recovery target, so recovery usually counts from its first second.
 - **Cool-down runs on the clock.** Its timer always counts down, whatever the heart rate. Its Zone 1 target is only shown (see [Running workout screen](#running-workout-screen)).
 - **End.** After the last cool-down second, the workout is complete.
-- **Longer than listed.** Time below target doesn't count, so a workout takes longer than its listed time. Heart rate lags effort by about 20–60 s, so short work phases in particular run well past their nominal 30 s.
+- **Longer than listed.** Time below target doesn't count, so a workout takes longer than its nominal length. Heart rate lags effort by about 20–60 s, so short work phases in particular run well past their nominal 30 s.
 
 ### No heart rate
 
@@ -32,33 +32,31 @@ While there's no usable reading (during a reconnect attempt, or when the strap r
 
 ## Pre-programmed workouts
 
-Nine workouts, from the air-bike interval plan, defined in `docs/js/workouts.js`. Changing them means editing that file and pushing.
+Five workouts, defined in `docs/js/workouts.js` ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md)). Changing them means editing that file and pushing.
 
-Every phase lasts the same in every workout: warm-up 2:00, work 0:30, recovery 0:30, cool-down 2:00. Two modes set the targets, using the low or high end of each phase's zone range:
+A workout is defined by two things: how many work/recovery cycles it has, and its work target zone. Everything else is the same in every workout:
 
-| Phase | Duration | Moderate target | Hard target |
-|---|---|---|---|
-| Warm-up | 2:00 | Zone 1 | Zone 2 |
-| Work | 0:30 | Zone 4 | Zone 5 |
-| Recovery | 0:30 | Zone 1 | Zone 2 |
-| Cool-down | 2:00 | Zone 1 (shown only) | Zone 1 (shown only) |
+| Phase | Duration | Target |
+|---|---|---|
+| Warm-up | 0:30 | Zone 1 |
+| Work | 0:30 | The workout's work zone |
+| Recovery | 1:00 | Zone 1 |
+| Cool-down | 1:00 | Zone 1 (shown only) |
 
 The list, in order:
 
-| Workout | Mode | Work/recovery cycles |
-|---|---|---|
-| Demo | Moderate | 1 |
-| Moderate 5 min | Moderate | 5 |
-| Moderate 10 min | Moderate | 10 |
-| Moderate 15 min | Moderate | 15 |
-| Moderate 20 min | Moderate | 20 |
-| Hard 5 min | Hard | 5 |
-| Hard 10 min | Hard | 10 |
-| Hard 15 min | Hard | 15 |
-| Hard 20 min | Hard | 20 |
+| Workout | Work/recovery cycles | Work zone | Nominal length |
+|---|---|---|---|
+| 3 cycles · Zone 4 | 3 | Zone 4 | 6:00 |
+| 5 cycles · Zone 4 | 5 | Zone 4 | 9:00 |
+| 8 cycles · Zone 4 | 8 | Zone 4 | 13:30 |
+| 13 cycles · Zone 4 | 13 | Zone 4 | 21:00 |
+| 21 cycles · Zone 4 | 21 | Zone 4 | 33:00 |
 
-- **A workout's minutes count only its cycles,** not the warm-up and cool-down. One cycle is a minute, so the cycles equal the minutes.
-- **Demo** is for trying the app out quickly: the timers, cues and progress bar.
+- **Cycle counts** follow the Fibonacci sequence.
+- **Names** give the cycle count and the work zone, for example "3 cycles · Zone 4".
+- **Nominal length** is warm-up, cycles and cool-down with every timer counting from its first second. A cycle is 1:30. Real workouts run longer (see [Timers](#timers)).
+- **Harder workouts** are added as more entries with a Zone 5 work zone, for example "8 cycles · Zone 5". The other phases' targets stay the same.
 
 ## Select workout screen
 
@@ -105,15 +103,14 @@ Cues let the user follow the workout without watching the screen. Sounds are gen
 
 ### Below-target alarm
 
-The app keeps the last several seconds of heart rate readings, including those from just before the workout started, so it can tell whether heart rate is climbing. The alarm applies to every phase except the cool-down, which never sounds it, and never sounds while there's no reading.
+The alarm applies to work and recovery phases only. The warm-up and cool-down never sound it ([ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md) for the warm-up), and it never sounds while there's no reading. The app keeps the last several seconds of heart rate readings, including those from just before the workout started, so it can tell whether heart rate is climbing.
 
-- **Warm-up's first 60 s:** no alarm at all, whatever heart rate does, so there's time to start the workout and get on the bike. After that, the rules below apply.
-- **Before reaching the target in a phase** ("Waiting for …"): no alarm in the phase's first 5 s (60 s in the warm-up). After that, no alarm while heart rate is climbing toward the target; the alarm sounds only when it stalls or falls.
-- **After reaching the target, then dropping below it** ("Paused — below target"): the alarm sounds immediately (except in the warm-up's first 60 s), whether or not heart rate is climbing. Recovery usually starts above its target, so this rule applies there from the first second.
+- **Before reaching the target in a phase** ("Waiting for …"): no alarm in the phase's first 5 s. After that, no alarm while heart rate is climbing toward the target; the alarm sounds only when it stalls or falls.
+- **After reaching the target, then dropping below it** ("Paused — below target"): the alarm sounds immediately, whether or not heart rate is climbing. Recovery usually starts above its target, so this rule applies there from the first second.
 - **Repeat:** while the conditions hold, the alarm repeats every 1 s.
 - **Climbing** means the smoothed heart rate rose by at least 2 bpm over the last 5 s, so normal 1–2 bpm jitter doesn't count.
 
-The 60 s and 5 s graces, 1 s repeat and 2 bpm / 5 s climbing threshold are starting values, to be tuned on the bike.
+The 5 s grace, 1 s repeat and 2 bpm / 5 s climbing threshold are starting values, to be tuned on the bike.
 
 ## Not included for now
 

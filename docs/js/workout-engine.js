@@ -6,8 +6,7 @@
 import { buildPhases, PHASE } from './workouts.js';
 
 // Starting values, to be tuned on the bike.
-export const WARMUP_QUIET_MS = 60000; // no alarm at all in the warm-up's first minute
-export const ALARM_GRACE_MS = 5000; // quiet at the start of other phases, until target is first reached
+export const ALARM_GRACE_MS = 5000; // quiet at the start of a phase, until target is first reached
 export const ALARM_REPEAT_MS = 1000;
 export const CLIMB_WINDOW_MS = 5000; // climbing = smoothed bpm rose by CLIMB_MIN_BPM over this window
 export const CLIMB_MIN_BPM = 2;
@@ -106,11 +105,11 @@ export class WorkoutRun {
       return events;
     }
 
-    // Below-target alarm: never in the cool-down, never without a reading,
-    // never in the warm-up's first minute.
-    const warmupQuiet = phase.kind === PHASE.WARMUP && now - this.phaseStart < WARMUP_QUIET_MS;
+    // Below-target alarm: work and recovery only (never in the warm-up or
+    // cool-down), and never without a reading.
+    const alarmPhase = phase.kind === PHASE.WORK || phase.kind === PHASE.RECOVERY;
     let alarm = false;
-    if (phase.gated && bpm !== null && !atTarget && !warmupQuiet) {
+    if (alarmPhase && bpm !== null && !atTarget) {
       alarm = this.reached || (now - this.phaseStart >= ALARM_GRACE_MS && !this.climbing(now));
     }
     if (!alarm) {

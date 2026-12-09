@@ -11,38 +11,36 @@ export const PHASE = {
 };
 
 // Seconds per phase, the same in every workout.
-const DURATIONS = { warmup: 120, work: 30, recovery: 30, cooldown: 120 };
+const DURATIONS = { warmup: 30, work: 30, recovery: 60, cooldown: 60 };
 
-// Target zone per phase: Moderate takes the low end of each phase's zone
-// range, Hard the high end.
-const MODES = {
-  moderate: { warmup: 1, work: 4, recovery: 1, cooldown: 1 },
-  hard: { warmup: 2, work: 5, recovery: 2, cooldown: 1 },
-};
+// Target zone per phase. Work takes the workout's own work zone; the others
+// are the same in every workout.
+const FIXED_ZONES = { warmup: 1, recovery: 1, cooldown: 1 };
 
-const workout = (id, name, mode, cycles) => ({ id, name, mode, cycles });
+// A workout is its cycle count and its work zone; the name follows from them.
+const workout = (cycles, workZone) => ({
+  id: `${cycles}-z${workZone}`,
+  name: `${cycles} cycles · Zone ${workZone}`,
+  cycles,
+  workZone,
+});
 
 export const WORKOUTS = [
-  workout('demo', 'Demo', 'moderate', 1),
-  workout('moderate-5', 'Moderate 5 min', 'moderate', 5),
-  workout('moderate-10', 'Moderate 10 min', 'moderate', 10),
-  workout('moderate-15', 'Moderate 15 min', 'moderate', 15),
-  workout('moderate-20', 'Moderate 20 min', 'moderate', 20),
-  workout('hard-5', 'Hard 5 min', 'hard', 5),
-  workout('hard-10', 'Hard 10 min', 'hard', 10),
-  workout('hard-15', 'Hard 15 min', 'hard', 15),
-  workout('hard-20', 'Hard 20 min', 'hard', 20),
+  workout(3, 4),
+  workout(5, 4),
+  workout(8, 4),
+  workout(13, 4),
+  workout(21, 4),
 ];
 
 // The workout as a flat list of phases:
 // { kind, label, duration (s), zone, gated (timer counts only at/above target) }
 export function buildPhases(w) {
-  const zones = MODES[w.mode];
   const phase = (kind, label) => ({
     kind,
     label,
     duration: DURATIONS[kind],
-    zone: zones[kind],
+    zone: kind === PHASE.WORK ? w.workZone : FIXED_ZONES[kind],
     gated: kind !== PHASE.COOLDOWN,
   });
   const phases = [phase(PHASE.WARMUP, 'Warm-up')];
