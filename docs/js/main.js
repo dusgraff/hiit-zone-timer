@@ -1,16 +1,37 @@
 // App entry point: wires up the menu, button click sound, screens and the heart rate connection.
 // See specs/app-architecture.md.
 
-import { heartRate, STATE } from './bluetooth.js';
-import { startRouter, goTo } from './router.js';
-import { setUpMenu } from './menu.js';
-import { setUpMonitor } from './monitor.js';
-import { setUpProfileScreen } from './profile-screen.js';
-import { setUpWorkoutScreens } from './workout-screen.js';
-import { setUpClickSound } from './sounds.js';
-import { VERSION } from './version.js';
+import { heartRate, STATE } from './bluetooth.js?v=1.04';
+import { startRouter, goTo } from './router.js?v=1.04';
+import { setUpMenu } from './menu.js?v=1.04';
+import { setUpMonitor } from './monitor.js?v=1.04';
+import { setUpProfileScreen } from './profile-screen.js?v=1.04';
+import { setUpWorkoutScreens } from './workout-screen.js?v=1.04';
+import { setUpClickSound } from './sounds.js?v=1.04';
+import { VERSION } from './version.js?v=1.04';
 
 document.getElementById('app-version').textContent = ' - ' + VERSION;
+
+// Startup version check (specs/app-architecture.md#cache-busting): if the server
+// has a newer version than the one running, reload to a versioned page URL the
+// browser can't answer from its cache. Runs once, at startup only.
+async function checkVersion() {
+  try {
+    // version.js next to this module, without our ?v=, straight from the server.
+    const url = new URL('./version.js', import.meta.url);
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) return;
+    const match = (await response.text()).match(/VERSION\s*=\s*'([^']+)'/);
+    if (!match || match[1] === VERSION) return;
+    const serverVersion = match[1];
+    // Loop guard: already reloaded for this version and still stale -> run as is.
+    if (new URLSearchParams(location.search).get('v') === serverVersion) return;
+    location.replace(location.pathname + '?v=' + encodeURIComponent(serverVersion));
+  } catch (_) {
+    // Offline or blocked: run what we have.
+  }
+}
+checkVersion();
 
 setUpMenu();
 setUpClickSound();

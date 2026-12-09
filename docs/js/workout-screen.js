@@ -3,13 +3,13 @@
 // screen only while a workout is running or just finished. Leaving the running
 // workout for any other screen ends it. The wake lock is held while it runs.
 
-import { heartRate, STATE } from './bluetooth.js';
-import { goTo, setGuard } from './router.js';
-import { currentProfile } from './session.js';
-import { WORKOUTS } from './workouts.js';
-import { WorkoutRun, STATUS } from './workout-engine.js';
-import { zoneFor, zoneLabel } from './profiles.js';
-import { playPhaseChange, playAlarm, playComplete } from './sounds.js';
+import { heartRate, STATE } from './bluetooth.js?v=1.04';
+import { goTo, setGuard } from './router.js?v=1.04';
+import { currentProfile } from './session.js?v=1.04';
+import { WORKOUTS } from './workouts.js?v=1.04';
+import { WorkoutRun, STATUS } from './workout-engine.js?v=1.04';
+import { zoneFor, zoneLabel } from './profiles.js?v=1.04';
+import { playPhaseChange, playAlarm, playComplete } from './sounds.js?v=1.04';
 
 const TICK_MS = 100;
 const READING_STALE_MS = 3000; // no reading for this long counts as no heart rate

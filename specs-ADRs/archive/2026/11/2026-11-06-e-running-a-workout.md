@@ -110,6 +110,7 @@ The first workout comes from the user's air-bike plan: a 2:00 warm-up, then 30 s
 
 ### Superseded by
 - [2026-12-09-a](../12/2026-12-09-a-workout-tuning.md) — item 4, the pre-programmed workouts (Demo, modes, lengths, names, phase durations); the cool-down (items 1, 2 and 6: cool-down phase, clock-run timer, shown-only target, "Below target heart rate" state, its progress bar color); and item 7's warm-up alarm rules only, as of 2026-12-09.
+- [2026-12-09-b](../12/2026-12-09-b-cache-busting.md) — item 8, "still kept in `docs/js/version.js`" and "once per pushed batch" only (the version is also written into every app file URL, for cache busting; a bump is triggered by the last commit instead of by pushes), as of 2026-12-09.
 
 ## Loose ends
 

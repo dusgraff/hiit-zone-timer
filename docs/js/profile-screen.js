@@ -2,9 +2,9 @@
 // active one highlighted. Tapping one selects it and shows its zones, with a
 // Select workout button below. Returning to the screen shows the list again.
 
-import { PROFILES, zoneRanges } from './profiles.js';
-import { currentProfile, selectProfile } from './session.js';
-import { goTo } from './router.js';
+import { PROFILES, zoneRanges } from './profiles.js?v=1.04';
+import { currentProfile, selectProfile } from './session.js?v=1.04';
+import { goTo } from './router.js?v=1.04';
 
 export function setUpProfileScreen() {
   const el = (id) => document.getElementById(id);

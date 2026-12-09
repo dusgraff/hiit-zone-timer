@@ -3,7 +3,7 @@
 // The screen calls tick() every ~100 ms with the current time and bpm (null
 // when there's no usable reading) and acts on the events it returns.
 
-import { buildPhases, PHASE } from './workouts.js';
+import { buildPhases, PHASE } from './workouts.js?v=1.04';
 
 // Starting values, to be tuned on the bike.
 export const ALARM_GRACE_MS = 5000; // quiet at the start of a phase, until target is first reached

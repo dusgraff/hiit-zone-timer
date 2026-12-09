@@ -19,3 +19,5 @@ The user selects a fitness profile and one of the pre-programmed workouts, then 
 ## Specs and decisions
 
 `specs/` is the authoritative copy of all current specifications. Start from [specs/README.md](specs/README.md). Design changes go through the ADR process in [specs/adr-process.md](specs/adr-process.md); ADRs live in `specs-ADRs/` as set out in [specs/adr-structure.md](specs/adr-structure.md).
+
+**Versioning:** before changing any app file in `docs/`, follow [specs/app-architecture.md — Versioning](specs/app-architecture.md#versioning) (when and how to bump the version).
