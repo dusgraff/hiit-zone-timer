@@ -10,7 +10,14 @@ The training plan pairs 2–3 HIIT days a week with 2–3 easy days: 30–45 min
 
 ### The workout
 
-One new workout, **"30 min · Zone 2"**, listed **first** on Select workout, above the five interval workouts.
+One new workout, **"Ride · 30 min · Zone 2"**, listed **first** on Select workout, above the five interval workouts.
+
+### Names show the kind
+
+Every workout name starts with its kind and the same `·` separator, so rides and intervals are easy to tell apart in the list (added while implementing):
+
+- **Steady rides:** "Ride · <minutes> min · Zone <zone>", for example "Ride · 30 min · Zone 2".
+- **Interval workouts:** "HIIT · <cycles> cycles · Zone <work zone>", for example "HIIT · 3 cycles · Zone 4". This replaces [2026-12-09-a](2026-12-09-a-workout-tuning.md)'s naming ("3 cycles · Zone 4"), which is otherwise unchanged.
 
 - **One phase only:** a 30:00 **Ride** phase with a Zone 2 target. No warm-up, no work or recovery phases, no cool-down.
 - **Heart-rate-gated like every phase.** The timer doesn't run until heart rate first reaches Zone 2, counts down while heart rate is at or above it, and pauses with its remaining time while below. Getting up to Zone 2 from rest is the warm-up.
@@ -40,7 +47,7 @@ The screen is the same, with these differences for a Ride phase:
 
 ### Workout definitions
 
-The workout list in `docs/js/workouts.js` gains a second kind of entry: a single steady phase with a duration and a target zone, alongside the existing interval entries (cycle count and work zone). More steady workouts later (for example "45 min · Zone 2") are one more entry each.
+The workout list in `docs/js/workouts.js` gains a second kind of entry: a single steady phase with a duration and a target zone, alongside the existing interval entries (cycle count and work zone). More steady workouts later (for example "Ride · 45 min · Zone 2") are one more entry each.
 
 ## Alternatives considered
 
@@ -52,6 +59,7 @@ The workout list in `docs/js/workouts.js` gains a second kind of entry: a single
 - **A different alert for "too high".** Rejected: one alarm sound is simpler, and the screen shows which edge was crossed.
 - **A new phase color (green) for the Ride.** Rejected: the heart rate bar already uses green for "at or above target", and easy effort already has a color, the warm-up's light blue.
 - **Score steady rides like any workout** (usually "not enough data"). Rejected: a ride that does produce a peak, for example after easing off from Zone 3, would add a meaningless entry to the score history.
+- **Names without a kind prefix** ("30 min · Zone 2" next to "3 cycles · Zone 4"). Changed during implementing: a "Ride" or "HIIT" prefix makes the kind clear at a glance.
 - **List the ride after the interval workouts.** Changed during implementing: the ride goes first, at the top of the list.
 - **45 minutes, or both 30 and 45.** Not chosen for now: start with 30; adding 45 is one list entry.
 
@@ -64,7 +72,7 @@ The workout list in `docs/js/workouts.js` gains a second kind of entry: a single
 ## Supersession
 
 ### Supersedes
-- None. (It extends [2026-12-09-a](2026-12-09-a-workout-tuning.md)'s workout list and phase model rather than replacing any of it.)
+- [2026-12-09-a](2026-12-09-a-workout-tuning.md) — the Names rule only: interval workout names gain a "HIIT · " prefix. Its workout list and phase model are otherwise extended, not replaced.
 
 ### Superseded by
 - None.

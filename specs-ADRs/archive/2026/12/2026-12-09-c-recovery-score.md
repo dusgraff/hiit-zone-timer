@@ -71,7 +71,7 @@ On the end screen, below the score:
 The end screen has a **Download recording** button (secondary style), so real rides can be checked and the starting values tuned.
 
 - **CSV file,** one line per reading: `seconds,bpm`, where seconds is the time since the workout started (to 0.1 s). A header line names the columns. Gaps show as missing lines, not as blank values.
-- **Suggested file name:** `hiit-YYYY-MM-DD-HHMM-<workout>.csv`, using the workout's start time (local) and its name in lowercase with spaces and `·` turned into hyphens, for example `hiit-2026-12-09-1432-3-cycles-zone-4.csv`. Set with the link's `download` attribute.
+- **Suggested file name:** `hiit-YYYY-MM-DD-HHMM-<workout>.csv`, using the workout's start time (local) and its name in lowercase with spaces and `·` turned into hyphens, for example `hiit-2026-12-09-1432-hiit-3-cycles-zone-4.csv`. Set with the link's `download` attribute.
 - **A file download, not browser storage.** The file goes wherever the phone saves downloads; the app keeps nothing, so the "nothing stored in the browser" rule still holds.
 - **Available until the end screen is left.** After that the recording is gone, like everything else.
 

@@ -72,7 +72,7 @@ Warm-up and recovery targets are the old Moderate ones and are the same in every
 - [2026-11-06-e](../11/2026-11-06-e-running-a-workout.md) — item 4, the pre-programmed workouts (Demo, modes, lengths, names, phase durations); the cool-down (items 1, 2 and 6: cool-down phase, clock-run timer, shown-only target, "Below target heart rate" state, its progress bar color); and item 7's warm-up alarm rules only.
 
 ### Superseded by
-- None.
+- [2026-12-09-d](2026-12-09-d-easy-ride-workout.md) — the Names rule only (interval workout names now start with "HIIT · ", for example "HIIT · 3 cycles · Zone 4"), as of 2026-12-09.
 
 ## Loose ends
 - No current loose ends.

@@ -2,7 +2,7 @@
 
 What a workout is, how its heart-rate-gated timers run, the pre-programmed workouts, the Select workout and Running workout screens, the sounds and vibration, and the recovery score. How the app is laid out and connects is in [app-architecture.md](app-architecture.md); the zones and profiles that targets come from are in [profiles.md](profiles.md).
 
-Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts, the warm-up's alarm rules and the removal of the cool-down by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md), the recovery score, its history and the recording download by [ADR 2026-12-09-c](../specs-ADRs/archive/2026/12/2026-12-09-c-recovery-score.md), and the easy ride by [ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md).
+Decided in [ADR 2026-11-06-e](../specs-ADRs/archive/2026/11/2026-11-06-e-running-a-workout.md), with the pre-programmed workouts, the warm-up's alarm rules and the removal of the cool-down by [ADR 2026-12-09-a](../specs-ADRs/archive/2026/12/2026-12-09-a-workout-tuning.md), the recovery score, its history and the recording download by [ADR 2026-12-09-c](../specs-ADRs/archive/2026/12/2026-12-09-c-recovery-score.md), and the easy ride and the kind prefix on workout names by [ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md).
 
 ## Phases
 
@@ -51,16 +51,16 @@ The interval workouts, in order (after the steady ride):
 
 | Workout | Work/recovery cycles | Work zone | Nominal length |
 |---|---|---|---|
-| 3 cycles · Zone 4 | 3 | Zone 4 | 5:30 |
-| 5 cycles · Zone 4 | 5 | Zone 4 | 8:30 |
-| 8 cycles · Zone 4 | 8 | Zone 4 | 13:00 |
-| 13 cycles · Zone 4 | 13 | Zone 4 | 20:30 |
-| 21 cycles · Zone 4 | 21 | Zone 4 | 32:30 |
+| HIIT · 3 cycles · Zone 4 | 3 | Zone 4 | 5:30 |
+| HIIT · 5 cycles · Zone 4 | 5 | Zone 4 | 8:30 |
+| HIIT · 8 cycles · Zone 4 | 8 | Zone 4 | 13:00 |
+| HIIT · 13 cycles · Zone 4 | 13 | Zone 4 | 20:30 |
+| HIIT · 21 cycles · Zone 4 | 21 | Zone 4 | 32:30 |
 
 - **Cycle counts** follow the Fibonacci sequence.
-- **Names** give the cycle count and the work zone, for example "3 cycles · Zone 4".
+- **Names** start with "HIIT", then give the cycle count and the work zone, for example "HIIT · 3 cycles · Zone 4" ([ADR 2026-12-09-d](../specs-ADRs/archive/2026/12/2026-12-09-d-easy-ride-workout.md)).
 - **Nominal length** is the warm-up plus the cycles, with every timer counting from its first second. A cycle is 1:30. Real workouts run longer (see [Timers](#timers)).
-- **Harder workouts** are added as more entries with a Zone 5 work zone, for example "8 cycles · Zone 5". The other phases' targets stay the same.
+- **Harder workouts** are added as more entries with a Zone 5 work zone, for example "HIIT · 8 cycles · Zone 5". The other phases' targets stay the same.
 
 ### Steady rides
 
@@ -68,10 +68,11 @@ A steady ride is defined by its Ride phase's duration and target zone. Steady ri
 
 | Workout | Ride phase | Target | Nominal length |
 |---|---|---|---|
-| 30 min · Zone 2 | 30:00 | Zone 2 | 30:00 |
+| Ride · 30 min · Zone 2 | 30:00 | Zone 2 | 30:00 |
 
 - **For easy days:** time in Zone 2 between HIIT days.
-- **More steady rides** (for example "45 min · Zone 2") are one more entry each.
+- **Names** start with "Ride", then give the length and the target zone, for example "Ride · 30 min · Zone 2".
+- **More steady rides** (for example "Ride · 45 min · Zone 2") are one more entry each.
 
 ## Select workout screen
 
@@ -188,7 +189,7 @@ On the end screen, below the score:
 The end screen's **Download recording** button saves the recording as a CSV file:
 
 - **Contents:** a header line, then one line per reading: `seconds,bpm`, where seconds is the time since the workout started, to 0.1 s. Gaps are missing lines.
-- **Suggested file name:** `hiit-YYYY-MM-DD-HHMM-<workout>.csv`, from the workout's local start time and its name in lowercase with spaces and `·` turned into hyphens, for example `hiit-2026-12-09-1432-3-cycles-zone-4.csv`. Set with the link's `download` attribute.
+- **Suggested file name:** `hiit-YYYY-MM-DD-HHMM-<workout>.csv`, from the workout's local start time and its name in lowercase with spaces and `·` turned into hyphens, for example `hiit-2026-12-09-1432-hiit-3-cycles-zone-4.csv`. Set with the link's `download` attribute.
 - **A file download, not browser storage.** It's available until the end screen is left.
 
 ## Not included for now

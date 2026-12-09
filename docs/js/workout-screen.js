@@ -3,16 +3,16 @@
 // screen only while a workout is running or just finished. Leaving the running
 // workout for any other screen ends it. The wake lock is held while it runs.
 
-import { heartRate, STATE } from './bluetooth.js?v=1.05';
-import { goTo, setGuard } from './router.js?v=1.05';
-import { currentProfile } from './session.js?v=1.05';
-import { WORKOUTS, KIND } from './workouts.js?v=1.05';
-import { WorkoutRun, STATUS } from './workout-engine.js?v=1.05';
-import { zoneFor, zoneLabel } from './profiles.js?v=1.05';
-import { playPhaseChange, playAlarm, playComplete } from './sounds.js?v=1.05';
-import { recoveryScore } from './recovery.js?v=1.05';
-import { addToHistory } from './history.js?v=1.05';
-import { historyChart } from './history-chart.js?v=1.05';
+import { heartRate, STATE } from './bluetooth.js?v=1.06';
+import { goTo, setGuard } from './router.js?v=1.06';
+import { currentProfile } from './session.js?v=1.06';
+import { WORKOUTS, KIND } from './workouts.js?v=1.06';
+import { WorkoutRun, STATUS } from './workout-engine.js?v=1.06';
+import { zoneFor, zoneLabel } from './profiles.js?v=1.06';
+import { playPhaseChange, playAlarm, playComplete } from './sounds.js?v=1.06';
+import { recoveryScore } from './recovery.js?v=1.06';
+import { addToHistory } from './history.js?v=1.06';
+import { historyChart } from './history-chart.js?v=1.06';
 
 const TICK_MS = 100;
 const READING_STALE_MS = 3000; // no reading for this long counts as no heart rate

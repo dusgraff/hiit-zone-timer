@@ -1,14 +1,14 @@
 // App entry point: wires up the menu, button click sound, screens and the heart rate connection.
 // See specs/app-architecture.md.
 
-import { heartRate, STATE } from './bluetooth.js?v=1.05';
-import { startRouter, goTo } from './router.js?v=1.05';
-import { setUpMenu } from './menu.js?v=1.05';
-import { setUpMonitor } from './monitor.js?v=1.05';
-import { setUpProfileScreen } from './profile-screen.js?v=1.05';
-import { setUpWorkoutScreens } from './workout-screen.js?v=1.05';
-import { setUpClickSound } from './sounds.js?v=1.05';
-import { VERSION } from './version.js?v=1.05';
+import { heartRate, STATE } from './bluetooth.js?v=1.06';
+import { startRouter, goTo } from './router.js?v=1.06';
+import { setUpMenu } from './menu.js?v=1.06';
+import { setUpMonitor } from './monitor.js?v=1.06';
+import { setUpProfileScreen } from './profile-screen.js?v=1.06';
+import { setUpWorkoutScreens } from './workout-screen.js?v=1.06';
+import { setUpClickSound } from './sounds.js?v=1.06';
+import { VERSION } from './version.js?v=1.06';
 
 document.getElementById('app-version').textContent = ' - ' + VERSION;
 

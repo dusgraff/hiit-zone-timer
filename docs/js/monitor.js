@@ -2,10 +2,10 @@
 // and active profile, disconnect, and the Select profile button that starts
 // the guided flow once connected.
 
-import { heartRate, STATE } from './bluetooth.js?v=1.05';
-import { goTo } from './router.js?v=1.05';
-import { session, currentProfile } from './session.js?v=1.05';
-import { zoneFor, zoneLabel } from './profiles.js?v=1.05';
+import { heartRate, STATE } from './bluetooth.js?v=1.06';
+import { goTo } from './router.js?v=1.06';
+import { session, currentProfile } from './session.js?v=1.06';
+import { zoneFor, zoneLabel } from './profiles.js?v=1.06';
 
 export function setUpMonitor() {
   const el = (id) => document.getElementById(id);

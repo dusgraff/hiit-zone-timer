@@ -22,20 +22,21 @@ const DURATIONS = { warmup: 60, work: 30, recovery: 60 };
 // are the same in every workout.
 const FIXED_ZONES = { warmup: 1, recovery: 1 };
 
-// An interval workout is its cycle count and its work zone; the name follows from them.
+// An interval workout is its cycle count and its work zone; the name follows
+// from them, prefixed with its kind ("HIIT · ").
 const workout = (cycles, workZone) => ({
   kind: KIND.INTERVALS,
   id: `${cycles}-z${workZone}`,
-  name: `${cycles} cycles · Zone ${workZone}`,
+  name: `HIIT · ${cycles} cycles · Zone ${workZone}`,
   cycles,
   workZone,
 });
 
-// A steady ride is its length in minutes and its target zone.
+// A steady ride is its length in minutes and its target zone; its name starts "Ride · ".
 const steady = (minutes, zone) => ({
   kind: KIND.STEADY,
   id: `ride-${minutes}-z${zone}`,
-  name: `${minutes} min · Zone ${zone}`,
+  name: `Ride · ${minutes} min · Zone ${zone}`,
   duration: minutes * 60,
   zone,
 });
